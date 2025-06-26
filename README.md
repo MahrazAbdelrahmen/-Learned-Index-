@@ -1,93 +1,79 @@
-# Learned Index
+# Learned Index (RMI) Performance Comparison
 
+This project is a simple implementation of a Learned Index, a Recursive one at that, to try and figure out if it can replace (which is a strong word) traditional models like hash map or B Tree index.
 
+## Features
 
-## Getting started
+### Recursive Model Index (RMI) Implementation
+Wz have put together a two level RMI, using quantized linear regression models for memory efficiency.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- **Root Model**: This one figures out which leaf segment is appropriate for a given key.
+- **Leaf Models**: These models then predict the approximate position within the sorted data for keys inside their respective segments.
+- **Error Bounding**: We include maximum error tracking for a localized search (like a binary search) within segments.
+- **Dynamic Retraining**: There's also a function to retrain individual leaf segments, letting things adapt to changes in data distribution.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### Traditional Data Structures
+We also brought in the classics to compare against:
 
-## Add your files
+- **Hash Table**: Implemented with chaining to handle collision resolution.
+- **B Tree**: A balanced tree structure that guarantees logarithmic search times.
+- **Binary Search**: This is performed on a pre sorted array of keys.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### Performance Benchmarking
+This section measures everything: build time, search time (both average and total), and memory usage for all the implemented data structures. It tracks key comparisons to help understand algorithmic efficiency. We even estimate cache lines accessed for a simplified look at cache efficiency and calculate operations per second (throughput).
 
+### SIMD Optimization (AVX2)
+We added a SIMD optimized batch prediction function for the RMI. This shows the potential for some significant speedups using modern CPU intrinsics. Both manual gather and the `_mm256_i32gather_ps` versions are provided.
+
+### Data Distribution Analysis
+We put these data structures to the test under different key distributions:
+
+- Sequential Data
+- Sparse Data with Gaps
+- Timestamp like Real World Data
+
+## Why This Project?
+
+Learned indexes are a relatively new and exciting area in database and data structure research. This project is a simple practical demonstration of their core principles and benefits. It highlights:
+
+- How simple machine learning models (like linear regression) can be effectively used as index structures.
+
+## Performance Analysis Conclusions
+
+Based on tests, here are the key conclusions regarding RMI's effectiveness compared to traditional data structures:
+
+### RMI Effectiveness
+
+RMI indexes are most effective under the following conditions:
+
+- **Predictable Data Patterns**: RMI performs its best with data that shows predictable patterns, like sequential or timestamp based distributions. Its model based approach thrives on learnable key distributions.
+
+- **Memory Efficiency**: RMI offers a very compact representation. As shown in the tests, its memory footprint is comparable to a simple sorted array (binary search) and significantly lower than hash tables or B trees, making it a good choice when memory usage is a critical concern.
+
+- **Batch Operations**: RMI benefits immensely from SIMD (Single Instruction, Multiple Data) acceleration for batch operations. The tests showed an 8.67x speedup for SIMD batch prediction over individual predictions, which showcase its potential for massive throughput gains in workloads with high batching.
+
+- **Cache Performance**: RMI generally results in fewer memory accesses during search compared to tree based structures, which can be crucial for optimal cache performance.
+
+### Performance Comparison Highlights
+
+#### Sequential Data:
+- **Search Speed**: For purely sequential data, hash tables were the fastest, with RMI performing exceptionally well and coming in a close second. 
+- **Memory Usage**: RMI and binary search (sorted array) showed the lowest memory footprints, being highly memory efficient.
+
+#### Sparse Data with Gaps:
+- **Search Speed**: Hash tables maintained their lead. RMI's search time and comparisons slightly increased compared to sequential data, in a way it showed that its models required more localized searching due to the gaps, but it still performed competitively.
+
+## Building and Running
+
+### Prerequisites
+
+- A C compiler (e.g., GCC, Clang)
+- Make (optional, for convenience)
+
+### Compilation
+
+This is the compile command using GCC for the sake of example: 
+
+```bash
+gcc -o learned_index learned_index.c -lm -O3 -march=native -mavx
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/la_mahraz/learned-index.git
-git branch -M main
-git push -uf origin main
-```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab.com/la_mahraz/learned-index/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
